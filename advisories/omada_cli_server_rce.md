@@ -13,13 +13,18 @@
 * [Disclaimer](#disclaimer)
 * [License](#license)
 
+
 ## Product Information
 
 [TP-Link Omada](https://www.omadanetworks.com/) hardware controllers (OC200, OC220, OC300 and OC400) are dedicated appliances that run the Omada SDN Controller.
 
+
 ## Summary
 
-The Omada controllers run a CLI daemon, `cli_server`, exposed on the serial console and, when enabled, over SSH. Its `ping` and `tracert` commands pass the user-supplied hostname unquoted and unescaped to `snprintf()` and then `popen()`:
+The Omada controllers run a CLI daemon, `cli_server`, exposed on the serial console and, when enabled, over SSH. 
+It provides an authenticated user with a limited set of commands (a restricted shell) which can be used for diagnostics of the device.
+
+Its `ping` and `tracert` commands pass the user-supplied hostname unquoted and unescaped to `snprintf()` and then `popen()`:
 
 ```c
 snprintf(cmd, 300, "ping %s -c4 2>&1", argv[0]);   /* cli.c:928 */
@@ -30,9 +35,10 @@ The handler's only explicit validation is a length check in `cli_check_domain()`
 
 The injection requires CLI access: the serial console (physical) or remote SSH, which is disabled by default but can be enabled in the administration console.
 
-**All controller generations were fixed in the Build 20260711 firmware wave (released 2026-07-16).** The release notes do not mention the CLI injection and no CVE was assigned.
+**All controller generations were fixed in the Build 20260711 firmware wave (released 2026-07-16).** The release notes do not mention the CLI injection and no CVE was assigned (the vulnerability was silently patched by TP-Link).
 
 The vulnerability was found manually by reverse engineering the `cli_server` binary in October 2026, then confirmed in TP-Link's published GPL source for the OC200 v3 with AI-assisted source review, and the same code was found in other Omada gateways. A related `telnet` injection exists in the switch CLI and is unpatched; see [Other affected Omada products](#other-affected-omada-products).
+
 
 ## Vulnerability Details
 
@@ -91,6 +97,7 @@ static int cli_check_domain(char *domain)
 
 The pattern is anchored at the start but not at the end. The tokens only have to start with a DNS label followed by a dot, which `127.0.0.1;id` and `127.0.0.1;cat${IFS}/etc/shadow` do, while `;id` and `host` do not.
 
+
 ## Exploit
 
 1. Connect to the serial console, or to SSH if it has been enabled from the web portal.
@@ -111,6 +118,7 @@ The `ping` command reaches the same sink: `ping 127.0.0.1${IFS}-c1;id;#` execute
 
 This was confirmed dynamically on an OC200 v3 running firmware 3.1.4 over SSH in October 2026; all other builds were analysed statically from the published firmware.
 
+
 ## Other affected Omada products
 
 The same `ping`/`tracert` injection is present in `cli_server` on the Omada gateway lines. 
@@ -129,6 +137,7 @@ The builds checked were vulnerable; later builds no longer contain the vulnerabl
 
 Its `telnet` command builds `busybox telnet %s %d` from the host parameter and calls `system()` without escaping. All tested builds (2025-10 to 2026-07) of the following lines are vulnerable; no patched build was identified as of 2026-12-30: SG3210 v3, SG2218 v1, SG2210MP, SG2218P, SG2428LP/P, SG2452LP, SG3428MP/XMP/XF/X-M2/XPP-M2, SG3452/P/X/XP/XMPP, SG5428X/XMPP, SG5452X/XMPP, SG6428X/XHP, SG6654X/XHP, SX3008F, SX3016F, SX3832/MPP, SX6632YF.
 
+
 ## Fixes / Mitigations
 
 All controller fixes are in the Build 20260711 wave (released 2026-07-16) listed in the table above. The fixed binaries escape `$`, `` ` ``, `"` and `\` and double-quote the hostname before `snprintf()`/`popen()`; `tracert` additionally enforces `inet_pton` on the address. The fix is binary-only apart from one removed `cli_cmd.tree` parameter (the inline password argument for the password command); the rootfs configs and init scripts are unchanged.
@@ -141,10 +150,12 @@ Mitigations:
 * SSH is disabled by default (`option ssh_enable 'off'` in `/etc/config/dropbear`). If it is enabled, restrict management access to a trusted VLAN/host.
 * Changing the default `admin`/`admin` credentials does not remove the injection, but prevents login with the factory credentials. Restrict CLI access to trusted administrators.
 
+
 ## Disclaimer
 Please note that Agile Information Security Limited (Agile InfoSec) relies on information provided by the vendor / product manufacturer when listing fixed versions, products or releases. Agile InfoSec does not verify this information, except when specifically mentioned in the advisory text and requested or contracted by the vendor to do so.
 Unconfirmed vendor fixes might be ineffective, incomplete or easy to bypass and it is the vendor's responsibility to ensure all the vulnerabilities found by Agile InfoSec are resolved properly. Agile InfoSec usually provides the information in its advisories free of charge to the vendor, as well as a minimum of six months for the vendor to resolve the vulnerabilities identified in its advisories before they are made public.
 Agile InfoSec does not accept any responsibility, financial or otherwise, from any material losses, loss of life or reputational loss as a result of misuse of the information or code contained or mentioned in its advisories. It is the vendor's responsibility to ensure their products' security before, during and after release to market.
+
 
 ## License
 All information, code and binary data in this advisory is released to the public under the [GNU General Public License, version 3 (GPLv3)](https://www.gnu.org/licenses/gpl-3.0.en.html). For information, code or binary data obtained from other sources that has a license which is incompatible with GPLv3, the original license prevails.
