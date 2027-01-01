@@ -133,7 +133,9 @@ The builds checked were vulnerable; later builds no longer contain the vulnerabl
 | G36W-4G | 1.0.3, 1.0.4 | 1.1.0 (CLI rewritten in Lua) |
 | ER8411 | 1.2.3 | 1.3.1 |
 
-**The Omada switches listed above use a completely different CLI codebase (wmcli/fwcli) which is unrelated to the OC controller codebase.** Consider this a "bonus" similar but unrelated vulnerability.
+These gateways run an earlier generation of the same cli_server codebase as the controllers (same libcli, JSON command trees, uac_*/jcs_* helpers, same unescaped snprintf/popen handlers). The ER605 received the same escaping fix in 2.2.2 (2023-10-17), which was later ported back to the OC lines.
+
+**The Omada switches listed below use a completely different CLI codebase (wmcli/fwcli) which is unrelated to the OC controller codebase. Consider this a "bonus" similar but unrelated 0-day vulnerability.**
 
 Its `telnet` command builds `busybox telnet %s %d` from the host parameter and calls `system()` without escaping. All tested builds (2025-10 to 2026-07) of the following lines are vulnerable; no patched build was identified as of 2026-12-30: SG3210 v3, SG2218 v1, SG2210MP, SG2218P, SG2428LP/P, SG2452LP, SG3428MP/XMP/XF/X-M2/XPP-M2, SG3452/P/X/XP/XMPP, SG5428X/XMPP, SG5452X/XMPP, SG6428X/XHP, SG6654X/XHP, SX3008F, SX3016F, SX3832/MPP, SX6632YF.
 
