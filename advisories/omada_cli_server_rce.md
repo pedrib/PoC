@@ -133,7 +133,7 @@ The builds checked were vulnerable; later builds no longer contain the vulnerabl
 | G36W-4G | 1.0.3, 1.0.4 | 1.1.0 (CLI rewritten in Lua) |
 | ER8411 | 1.2.3 | 1.3.1 |
 
-These gateways run an earlier generation of the same cli_server codebase as the controllers (same libcli, JSON command trees, uac_*/jcs_* helpers, same unescaped snprintf/popen handlers). The ER605 received the same escaping fix in 2.2.2 (2023-10-17), which was later ported back to the OC lines.
+These gateways run an earlier generation of the same `cli_server` codebase as the controllers (same libcli, JSON command trees, `uac_*`/`jcs_*` helpers, same unescaped `snprintf`/`popen` handlers). The ER605 received the same escaping fix in 2.2.2 (2023-10-17), which was later ported back to the OC lines.
 
 **The Omada switches listed below use a completely different CLI codebase (wmcli/fwcli) which is unrelated to the OC controller codebase. Consider this a "bonus" similar but unrelated 0-day vulnerability.**
 
